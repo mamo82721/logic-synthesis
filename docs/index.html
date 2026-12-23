@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基於等價節點拼接之邏輯電路最佳化</title>
+<meta name="description" content="圖論期末專題：把多次邏輯合成的結果拼接成更小的電路">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23d6336c'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+:root{--bg:#fff3f7;--ink:#45152d;--mute:#8a5570;--pink:#d6336c;--mid:#f49ab9;--soft:#ffdce8;--plum:#7b3f98;--paper:#fff}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+h1,h2,h3,nav,.tabs,.big{font-family:Huninn,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+h1{font-size:clamp(33px,5.2vw,58px);line-height:1.3;margin:0 0 12px;font-weight:400;text-wrap:balance}
+h2{font-size:clamp(29px,4vw,42px);line-height:1.35;margin:0 0 28px;font-weight:400}
+h3{font-size:22px;line-height:1.5;margin:32px 0 6px;font-weight:400;color:var(--pink)}
+h2+h3,.cols>div>h3:first-child{margin-top:0}
+p{margin:0 0 12px;max-width:40em}ul,ol{margin:0 0 12px;padding-left:1.4em;max-width:40em}li{margin:3px 0}
+a{color:var(--pink);overflow-wrap:anywhere}
+nav{position:sticky;top:0;z-index:5;background:var(--pink);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav div{display:flex;gap:4px;max-width:1120px;margin:auto;padding:10px 20px;width:max-content;min-width:min(100%,1120px)}
+nav a{color:#fff;text-decoration:none;white-space:nowrap;padding:6px 14px;border-radius:99px;font-size:18px}
+@media(hover:hover){nav a:hover{background:#b8265a}button:hover{background:var(--soft)}.go:hover{background:#b8265a}}
+nav a[aria-current],nav a[aria-current]:hover{background:#fff;color:var(--pink)}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+main{max-width:1120px;margin:auto;padding:48px 20px 64px}
+.js section{display:none}.js section.on{display:block}
+.cols>*{min-width:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 56px;align-items:start}
+.home{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center;min-height:62vh}
+.home p{font-size:19px}
+.box{background:var(--paper);border-radius:20px;padding:22px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;fill:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button{font:inherit;color:var(--pink);background:var(--paper);border:2px solid var(--mid);border-radius:99px;padding:5px 18px;cursor:pointer;min-height:44px}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--pink);border-color:var(--pink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.go{display:inline-block;background:var(--pink);color:#fff;text-decoration:none;border-radius:99px;padding:9px 26px;margin-top:10px}
+.scroll{overflow-x:auto;background:var(--paper);border-radius:14px;margin:6px 0 20px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 16px;text-align:left;border-bottom:1px solid var(--soft);white-space:nowrap}
+tr:last-child td{border:0}thead th{background:var(--soft);font-weight:700}
+tr.me td{background:#fff0f5;font-weight:700;color:var(--pink)}
+.eq{font-size:clamp(16px,2vw,21px);white-space:nowrap;margin:8px 0 14px;font-family:"Cambria Math","STIX Two Math",Cambria,"Times New Roman",serif}
+.frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.35}.frac span{display:block;padding:2px 8px}.frac span+span{border-top:1.5px solid var(--ink)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;margin:14px 0 24px}
+.bars div{display:flex;align-items:center;gap:10px}.bars i{flex:none;display:block;height:30px;background:var(--mid);border-radius:0 8px 8px 0;min-width:3px}.bars i.me{background:var(--pink)}.bars b{white-space:nowrap}
+.wtl{display:flex;height:38px;border-radius:10px;overflow:hidden;margin:4px 0 18px;max-width:640px}.wtl span{display:grid;place-items:center;font-weight:700;min-width:26px}.wtl .w{background:var(--pink);color:#fff}.wtl .t{background:var(--soft)}.wtl .l{background:#cdb0bf}
+pre{margin:6px 0 4px;background:#3a1026;color:#ffeaf1;border-radius:14px;padding:18px;overflow-x:auto;font:14px/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+pre .c{color:#ff9fc0}
+.note{color:var(--mute);font-size:15px}
+.flow{list-style:none;padding:0;margin:0;counter-reset:s;max-width:none}
+.flow li{background:var(--paper);border-radius:14px;padding:12px 18px;margin:0 0 26px;position:relative}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:32px;bottom:-19px;border:9px solid transparent;border-top-color:var(--pink);border-bottom:0}
+.flow .s{background:var(--soft)}.flow .e{background:var(--pink);color:#fff}
+.flow b{font-weight:700}.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.nums span{background:var(--bg);border-radius:8px;padding:1px 10px;color:var(--ink)}.nums .m{background:var(--pink);color:#fff}
+.sig td{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em}.sig td:first-child,.sig td:last-child{font-family:inherit;letter-spacing:0}
+.g1{color:var(--pink);font-weight:700}.g2{color:var(--plum);font-weight:700}
+.big{font-size:27px;line-height:1.4;color:var(--pink);margin:12px 0 2px}
+.dots{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 14px}.dots i{width:30px;height:30px;border-radius:50%;background:var(--mid)}.dots .new{background:var(--pink)}.dots .has{background:none;border:3px dashed var(--mid)}
+.next{margin-top:44px}
+@media(max-width:820px){.cols,.home{grid-template-columns:minmax(0,1fr)}.home{min-height:0;gap:26px}main{padding:30px 18px 48px}nav div{padding:9px 12px}.box{padding:14px}body{font-size:16.5px}}
+</style>
+</head>
+<body>
+<nav aria-label="選單"><div>
+<a href="#home">首頁</a><a href="#background">研究背景</a><a href="#motivation">研究動機</a><a href="#method">研究方法</a><a href="#algorithm">演算法</a><a href="#result">實驗結果</a><a href="#ablation">消融分析</a><a href="#longrun">補充實驗</a><a href="#conclusion">結論</a><a href="#about">專題資訊</a>
+</div></nav>
+<main>
+
+<section id="home"><div class="home">
+<div><h1>基於等價節點拼接之邏輯電路最佳化</h1>
+<p lang="en">Equivalence-Based Splicing for Logic Synthesis Optimization</p>
+<p>彭筱茜</p>
+<p>從多次合成的結果中，挑出各自較精簡的局部結構，拼成更小的電路。</p>
+<a class="go" href="#algorithm">看演算法</a></div>
+<div class="box"><div class="tabs" id="toyb"><button data-k="A">電路 A</button><button data-k="B">電路 B</button><button data-k="R">拼接</button></div>
+<svg id="toy" viewBox="0 0 530 340" role="img" aria-label="兩個功能相同的電路與拼接後的電路"></svg><p id="say" aria-live="polite" style="margin:8px 0 0"></p>
+<p class="note" style="margin:0">圓圈是 AND 節點，虛線是反相邊。教學例子，自行繪製。</p></div>
+</div></section>
+
+<section id="background"><h2>研究背景：邏輯合成與 AIG</h2><div class="cols"><div>
+<h3>邏輯合成（Logic Synthesis）</h3><p>在維持電路功能相同的前提下，調整內部邏輯結構，以改善面積、延遲等設計指標。</p>
+<h3>AND-Inverter Graph（AIG）</h3><p>AIG 是一種將邏輯電路表示成圖的方式。</p>
+<ul><li><b>節點（Node）：</b>代表 AND 邏輯運算。</li><li><b>邊（Edge）：</b>代表節點之間的訊號連接。</li><li><b>反相邊（Inverted Edge）：</b>表示訊號需要取反（NOT），不必另外建立 NOT 節點。</li></ul>
+<p>AIG 將電路表示為有向無環圖（DAG），方便分析與最佳化電路結構。</p>
+<h3>ABC 與 OpenABC-D</h3><ul><li><b>ABC：</b>邏輯合成與驗證工具。</li><li><b>OpenABC-D：</b>利用 ABC 產生的電路圖、合成操作與結果資料集。</li></ul></div>
+<div class="box"><svg viewBox="0 0 420 260" role="img" aria-label="X 等於 A AND B，Y 等於 X AND C"><g stroke="#45152d" stroke-width="2.5"><path d="M52 50L142 86M52 130L142 96M206 92L262 140M52 215L262 160M322 150L372 150"/></g><g fill="#d6336c"><circle cx="174" cy="91" r="32"/><circle cx="292" cy="150" r="32"/></g><g font-size="15" font-weight="700" text-anchor="middle"><text x="174" y="96" style="fill:#fff">AND</text><text x="292" y="155" style="fill:#fff">AND</text></g><g font-size="22" font-weight="700" text-anchor="middle"><text x="36" y="58">A</text><text x="36" y="138">B</text><text x="36" y="223">C</text><text x="236" y="100">X</text><text x="390" y="158">Y</text></g></svg>
+<p class="note" style="margin:6px 0 0">X = A ∧ B，Y = X ∧ C。頂點：邏輯運算；邊：訊號依賴關係。自行繪製。</p></div></div></section>
+
+<section id="motivation"><h2>研究動機與研究假設</h2>
+<h3>ABC 的深度邏輯合成（&amp;deepsyn）</h3><ul><li>&amp;deepsyn 是 ABC 提供的邏輯合成指令，透過多種最佳化操作調整電路結構，嘗試減少 AND 節點數。</li><li>邏輯合成的搜尋空間龐大，最佳化結果會受到搜尋策略與初始條件影響。</li><li>透過設定不同的隨機種子（Random Seed），可以讓 &amp;deepsyn 探索不同的最佳化路線。</li></ul>
+<h3>現有最佳化方式的限制</h3><p>不同的合成結果可能各自在某些局部區域具有較精簡的結構，單純選擇整體 AND 節點數最少的電路，無法充分利用其他結果中的局部優勢。</p>
+<h3>研究動機</h3><p>希望利用不同合成結果之間的局部結構差異，透過功能等價節點進行結構組合，進一步減少 AND 節點數。</p></section>
+
+<section id="method"><h2>研究方法</h2><div class="cols"><div>
+<h3>1. 多起點邏輯合成（Multi-start Synthesis）</h3><p>對同一個原始電路，使用不同隨機種子執行多次 &amp;deepsyn，產生功能相同、內部結構不同的 AIG，作為後續拼接的候選來源。</p>
+<h3>2. 等價節點搜尋（Equivalent Node Identification）</h3><p>透過輸入模擬，比較不同 AIG 中各節點的輸出結果，找出可能實現相同布林函數的節點，建立候選等價節點組。</p>
+<h3>3. 局部結構拼接（Equivalence-Based Splicing）</h3><p>利用候選等價節點，嘗試將其他電路中較精簡的局部結構替換至目前電路。替換時評估 AND 節點數的增減與節點共用情況，並檢查是否產生循環。拼接完成後，使用 ABC 的 cec 驗證整體電路功能是否維持相同。</p>
+<h3>4. 延續合成（Continuation Synthesis）</h3><p>以前一階段拼接產生的電路為起點，再次執行多次 &amp;deepsyn，探索進一步最佳化的可能性，最後再次進行拼接。</p>
+<a class="go" href="#algorithm">看每一步的演算法</a></div>
+<div><h3>完整流程</h3><ol class="flow"><li>原始 AIG 電路</li><li class="s"><b>第一階段</b>　多起點合成，&amp;deepsyn × 4</li><li>等價節點搜尋、局部拼接、CEC 驗證</li><li class="s"><b>第二階段</b>　延續合成，&amp;deepsyn × 4</li><li>再次搜尋、拼接、CEC 驗證</li><li class="e">最終最佳化電路</li></ol></div></div></section>
+
+<section id="algorithm"><h2>演算法</h2><div class="tabs" id="algb"><button data-k="a1">多起點合成</button><button data-k="a2">等價節點搜尋</button><button data-k="a3">局部結構拼接</button><button data-k="a4">循環檢查</button><button data-k="a5">CEC 與反例回饋</button><button data-k="a6">兩階段流程</button></div>
+
+<div class="alg" id="a1"><div class="cols"><div><h3>多起點合成</h3><p>同一個電路，換不同的隨機種子各跑一次 &amp;deepsyn，得到功能相同、結構不同的電路。</p><ul><li><b>輸入：</b>原始 AIG、每次的秒數、隨機種子</li><li><b>輸出：</b>多個候選電路</li></ul></div>
+<div class="box"><b>實例：電路 misex3，原本 1,570 個 AND</b><div class="bars" style="margin-bottom:4px"><span>種子 50</span><div><i style="width:calc((100% - 50px)*0.878)"></i><b>316</b></div><span>種子 51</span><div><i class="me" style="width:calc((100% - 50px)*0.817)"></i><b>294</b></div><span>種子 52</span><div><i style="width:calc((100% - 50px)*1)"></i><b>360</b></div><span>種子 53</span><div><i style="width:calc((100% - 50px)*0.986)"></i><b>355</b></div></div><p class="note" style="margin:0">每次 8 秒。種子不同，結果就不同。</p></div></div>
+<h3>核心程式</h3><pre>def synthesize(source, seconds, seeds, workdir, name, jobs):
+    with ThreadPoolExecutor(jobs) as pool:
+        return list(pool.map(lambda s: deepsyn(source, seconds, s, f"{workdir}/{name}{s}.aig"), seeds))</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/main.py">main.py</a></p><pre>def deepsyn(source, seconds, seed, target):
+    <span class="c">"""從 source 開始執行一次 &amp;deepsyn，結果寫到 target。"""</span>
+    run_abc([f"read_aiger {source}", "strash", "&amp;get -n", f"&amp;deepsyn -T {seconds} -S {seed}", "&amp;put", "strash",
+             f"write_aiger {target}"], os.path.dirname(target))
+    return target</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/splice/abc_tool.py">splice/abc_tool.py</a></p></div>
+
+<div class="alg" id="a2"><div class="cols"><div><h3>等價節點搜尋</h3><p>對所有電路輸入同一批測試資料，記錄每個節點的輸出，形成模擬特徵（Simulation Signature）。特徵相同的節點歸為同一組。</p><ul><li>輸出剛好全部相反的節點也算同一組，接線時加上反相即可。</li><li>有限次模擬可能漏掉特定輸入，所以分在同一組只是「候選」，之後要用 CEC 驗證。</li></ul></div>
+<div class="box"><b>試試看：加入更多測試輸入（A, B, C）</b><div class="tabs" id="simb" style="margin:10px 0"></div><div class="scroll" style="margin:0"><table class="sig"><thead><tr><th>節點</th><th>模擬特徵</th><th>分組</th></tr></thead><tbody id="simt"></tbody></table></div><p id="sims" aria-live="polite" style="margin:10px 0 0"></p></div></div>
+<h3>核心程式</h3><pre>for a in range(len(gates)):
+    x, y = gates[a, 0], gates[a, 1]
+    flip_x = ones if x &amp; 1 else U(0)
+    flip_y = ones if y &amp; 1 else U(0)
+    for w in range(words):
+        value[1 + n_inputs + a, w] = (value[x &gt;&gt; 1, w] ^ flip_x) &amp; (value[y &gt;&gt; 1, w] ^ flip_y)
+
+def group_equivalent(signatures):
+    <span class="c">"""特徵相同的節點給同一個組別編號。"""</span>
+    key = np.concatenate(signatures).view([("a", np.uint64), ("b", np.uint64)]).ravel()
+    return np.unique(key, return_inverse=True)[1].ravel()</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/splice/simulate.py">splice/simulate.py</a></p></div>
+
+<div class="alg" id="a3"><div class="cols"><div><h3>局部結構拼接與成本評估</h3><p>以目前 AND 節點數最少的電路為基礎，一組一組嘗試換成其他電路的做法。</p><ol><li>拆掉舊結構，計算可移除的 AND 數。還有別人使用的節點會留下。</li><li>接上新結構，計算需新增的 AND 數。電路裡已經有的節點直接共用。</li><li>改善量大於 0 就接受；等於 0 時以一半機率接受，增加後續最佳化的可能性。</li><li>其他情況還原成舊結構。</li></ol><p><b>改善量 ＝ 可移除的 AND 數 − 需新增的 AND 數</b></p></div>
+<div class="box"><b>例子：節點共用的影響</b><div class="tabs" id="shareb" style="margin:10px 0"><button data-k="0">不考慮共用</button><button data-k="1">考慮共用</button></div><div>舊結構，可移除 6 個</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="sharel"></div><div class="dots" id="shared"></div><div class="big" id="sharer" aria-live="polite"></div><p class="note" style="margin:0">虛線圓圈是電路裡已經存在、可以直接共用的節點。</p></div></div>
+<h3>核心程式</h3><pre>@nb.njit(cache=True)
+def remove_cone(root, fanin, choice, is_input, fanout, stack, removed):
+    <span class="c">"""拆掉 root 的結構，回傳可移除的 AND 數。還有別人使用的節點會留下來。"""</span>
+    n = 0
+    stack[0], top = root, 1
+    while top:
+        top -= 1
+        u = stack[top]
+        if is_input[u]:
+            continue
+        removed[n] = u
+        n += 1
+        for k in range(2):
+            child = fanin[choice[u], k] &gt;&gt; 1
+            fanout[child] -= 1
+            if fanout[child] == 0:<span class="c">  # 沒有人用了，才能一起移除</span>
+                stack[top] = child
+                top += 1
+    return n
+
+@nb.njit(cache=True)
+def add_cone(root, fanin, choice, is_input, fanout, stack):
+    <span class="c">"""建立 root 的結構，回傳需新增的 AND 數。電路裡已經有的節點直接共用，不重複計算。"""</span>
+    n = 0
+    stack[0], top = root, 1
+    while top:
+        top -= 1
+        u = stack[top]
+        if is_input[u]:
+            continue
+        n += 1
+        for k in range(2):
+            child = fanin[choice[u], k] &gt;&gt; 1
+            fanout[child] += 1
+            if fanout[child] == 1:<span class="c">  # 原本不在電路裡，需要新增</span>
+                stack[top] = child
+                top += 1
+    return n
+
+<span class="c"># 3. 變少就接受；一樣多時有一半機率接受</span>
+ok = n_added &lt; n_removed or (n_added == n_removed and np.random.random() &lt; 0.5)</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/splice/splice.py">splice/splice.py</a></p></div>
+
+<div class="alg" id="a4"><div class="cols"><div><h3>循環檢查</h3><p>AIG 必須是有向無環圖。兩個來自不同電路的結構可能互相需要對方，接起來就會形成循環，電路無法計算。</p><p>檢查方式：從替換的節點出發，沿著輸入邊往回做深度優先搜尋。如果又走回自己，就是循環，取消這次替換。</p></div>
+<div class="box"><div class="tabs" id="cycb"><button data-k="0">可以替換</button><button data-k="1">形成循環</button></div><svg id="cyc" viewBox="0 0 440 210" role="img" aria-label="循環檢查示意圖"></svg><p id="cycs" aria-live="polite" style="margin:6px 0 0"></p></div></div>
+<h3>核心程式</h3><pre>@nb.njit(cache=True)
+def has_cycle(root, fanin, choice, is_input, visited, stamp, stack):
+    <span class="c">"""從 root 沿著輸入邊往回走，如果又走到 root，就是循環。"""</span>
+    stack[0], top = root, 1
+    while top:
+        top -= 1
+        u = stack[top]
+        if is_input[u]:
+            continue
+        for k in range(2):
+            child = fanin[choice[u], k] &gt;&gt; 1
+            if child == root:
+                return True
+            if visited[child] != stamp:
+                visited[child] = stamp
+                stack[top] = child
+                top += 1
+    return False</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/splice/splice.py">splice/splice.py</a></p></div>
+
+<div class="alg" id="a5"><div class="cols"><div><h3>CEC 驗證與反例回饋</h3><p>用 ABC 的 cec 比較拼接後的電路與原始電路，檢查所有可能輸入下的輸出是否相同。只有通過驗證的結果才會保留。</p><p>沒有通過時，cec 會給出一組讓輸出不同的輸入，稱為反例：</p><ol><li>取得 CEC 提供的反例輸入。</li><li>將反例及其附近的測試輸入加入模擬資料。</li><li>重新模擬各個節點，更新候選等價節點組。</li><li>重新嘗試局部結構拼接。</li></ol></div>
+<div class="box"><b>例子：X = A ∧ B，Z = A ∧ B ∧ C</b><div class="scroll" style="margin:10px 0"><table class="sig"><thead><tr><th>測試輸入（A, B, C）</th><th>X</th><th>Z</th></tr></thead><tbody id="cect"></tbody></table></div><button id="cecb">執行 CEC</button><p id="cecs" aria-live="polite" style="margin:10px 0 0"></p></div></div>
+<h3>核心程式</h3><pre>def try_splice(self, current, library):
+    <span class="c">"""成功時回傳（通過驗證的電路, AND 數），沒有變小或驗證不過就回傳 None。"""</span>
+    result = f"{self.workdir}/candidate.aig"
+    for _ in range(self.retries):
+        self.seed += 1
+        data, before, after = splice_circuits([current] + library, seed=self.seed, extra=self.extra)
+        if after &gt;= before:
+            return None
+        with open(result, "wb") as f:
+            f.write(data)
+        equivalent, output = check_equivalent(self.original, result)
+        if equivalent:
+            size = size_and_depth(result)[0]
+            return (result, size) if size &lt; before else None
+        if not self.learn(output):
+            return None
+    return None</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/splice/verify.py">splice/verify.py</a></p></div>
+
+<div class="alg" id="a6"><div class="cols"><div><h3>兩階段合成與拼接</h3><p>第一階段透過多起點搜尋，取得具有不同局部結構的電路，再拼成一個。</p><p>第二階段從拼好的電路繼續搜尋，使後續最佳化有機會探索原本難以到達的電路結構，最後連同第一階段的候選電路一起再次拼接。</p><h3>核心程式</h3><pre>def two_stage(original, seconds, seed, workdir, jobs=2, log=print):
+    log(f"原始電路：{size_and_depth(original)[0]} 個 AND")
+    first = synthesize(original, seconds, range(seed, seed + 4), workdir, "first", jobs)
+    log(f"第一階段合成：{[size_and_depth(f)[0] for f in first]}")
+    _, stage1 = splice_all(original, first, workdir, "stage1_", log)
+    second = synthesize(stage1, seconds, range(seed + 4, seed + 8), workdir, "second", jobs)
+    log(f"第二階段合成：{[size_and_depth(f)[0] for f in second]}")
+    _, final = splice_all(original, [stage1] + first + second, workdir, "stage2_", log)
+    return final</pre><p class="note"><a href="https://github.com/mamo82721/logic-synthesis/blob/main/main.py">main.py</a></p></div>
+<div><h3>實例：電路 misex3 的一次執行</h3><ol class="flow"><li><b>原始電路</b><div class="nums"><span>1,570</span></div></li><li class="s"><b>第一階段合成</b><div class="nums"><span>316</span><span class="m">294</span><span>360</span><span>355</span></div></li><li><b>拼接</b><div class="nums"><span>294</span><span>291</span><span class="m">289</span></div></li><li class="s"><b>從 289 繼續合成</b><div class="nums"><span>274</span><span>281</span><span class="m">272</span><span>281</span></div></li><li><b>再次拼接</b><div class="nums"><span>272</span><span class="m">262</span></div></li><li class="e"><b>最後 262 個 AND，CEC 驗證通過</b></li></ol><p class="note">數字是 AND 節點數，每次 &amp;deepsyn 8 秒。</p></div></div></div>
+</section>
+
+<section id="result"><h2>主要實驗：整體最佳化效果</h2><div class="cols"><div>
+<h3>實驗目的</h3><p>比較不同的邏輯合成策略，評估等價節點拼接與延續合成的最佳化效果。</p>
+<h3>實驗資料</h3><ul><li><b>開發資料集：</b>12 個電路，用於方法設計、參數調整與初步驗證。</li><li><b>獨立測試集：</b>113 個未參與方法開發的電路，來自 ISCAS'85、ISCAS'89 與 MCNC。</li></ul></div><div>
+<h3>實驗設定</h3><ul><li><b>改變：</b>8 次合成結果的使用方式。</li><li><b>固定：</b>各方法都執行 8 次 &amp;deepsyn，合成時間預算同為 8W，並控制隨機種子。拼接與 CEC 的時間另計。</li></ul>
+<h3>評估指標</h3><p class="eq" aria-label="改善率等於 AND Baseline 減 AND Method，除以 AND Baseline，乘以百分之百">改善率 = <span class="frac"><span>AND<sub>Baseline</sub> − AND<sub>Method</sub></span><span>AND<sub>Baseline</sub></span></span> × 100%</p><p>另外統計勝／平／負、95% 信賴區間、Wilcoxon 檢定與執行時間。</p></div></div>
+<h3>比較的方法</h3><div class="scroll"><table><thead><tr><th>方法</th><th>合成策略</th><th>拼接</th><th>延續合成</th></tr></thead><tbody><tr><td>Best-of-8</td><td>8 次獨立合成，選取最佳結果</td><td>✗</td><td>✗</td></tr><tr><td>best8_rc</td><td>8 次獨立合成後進行拼接</td><td>✓</td><td>✗</td></tr><tr><td>best_cont</td><td>4 次合成，選取最佳結果後再合成 4 次</td><td>✗</td><td>✓</td></tr><tr class="me"><td>rc_cont（Ours）</td><td>兩階段合成，各階段皆進行拼接</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+<h3>平均 AND 改善率（相對 Best-of-8）</h3><div class="bars"><span>Best-of-8</span><div><i style="width:0"></i><b>0.00%</b></div><span>best8_rc</span><div><i style="width:calc((100% - 74px)*.268)"></i><b>+0.96%</b></div><span>best_cont</span><div><i style="width:calc((100% - 74px)*.746)"></i><b>+2.67%</b></div><span>rc_cont（Ours）</span><div><i class="me" style="width:calc((100% - 74px)*1)"></i><b>+3.58%</b></div></div>
+<h3>結果分析</h3><ul><li>單獨採用拼接或延續合成，皆能改善多次獨立合成的結果，延續合成的改善幅度較大。</li><li>結合兩種機制的完整方法表現最佳，在 113 個電路中取得 91 勝、15 平、7 負。</li><li>452 個電路輸出皆通過 CEC 等價性驗證。</li></ul>
+<div class="wtl" role="img" aria-label="91 勝 15 平 7 負"><span class="w" style="flex:91">91 勝</span><span class="t" style="flex:15">15 平</span><span class="l" style="flex:7">7</span></div>
+<p class="note">圖表自行製作，資料：results/main.csv。</p></section>
+
+<section id="ablation"><h2>消融分析：等價節點拼接的貢獻</h2><div class="cols"><div>
+<h3>分析目的</h3><p>控制延續合成條件，分析等價節點拼接本身是否具有獨立的最佳化效益。</p>
+<h3>比較方式</h3><ul><li><b>改變：</b>是否使用拼接。</li><li><b>固定：</b>延續合成的條件、合成次數與每次的時間。</li></ul></div><div>
+<h3>統計分析（rc_cont vs. best_cont）</h3><ul><li>95% 信賴區間：[0.64%, 1.29%]</li><li>Wilcoxon p-value：1.19 × 10<sup>−9</sup></li></ul></div></div>
+<div class="scroll" style="margin-top:20px"><table><thead><tr><th>延續合成</th><th>不使用拼接</th><th>使用拼接</th><th>AND 改善率</th><th>勝／平／負</th></tr></thead><tbody><tr><td>✗</td><td>Best-of-8</td><td>best8_rc</td><td>+0.96%</td><td>79／34／0</td></tr><tr><td>✓</td><td>best_cont</td><td>rc_cont</td><td>+0.94%</td><td>73／27／13</td></tr></tbody></table></div>
+<h3>沒有延續合成</h3><div class="wtl" role="img" aria-label="79 勝 34 平 0 負"><span class="w" style="flex:79">79 勝</span><span class="t" style="flex:34">34 平</span></div>
+<h3>有延續合成</h3><div class="wtl" role="img" aria-label="73 勝 27 平 13 負"><span class="w" style="flex:73">73 勝</span><span class="t" style="flex:27">27 平</span><span class="l" style="flex:13">13 負</span></div>
+<h3>結果分析</h3><ul><li>無論是否採用延續合成，拼接機制皆能帶來約 0.9～1% 的平均改善。</li><li>在獨立合成的條件下，拼接使 79 個電路獲得改善，沒有電路退步。</li><li>結合延續合成後，拼接仍具有統計顯著的改善效果。</li></ul>
+<p class="note">圖表自行製作，資料：results/main.csv。</p></section>
+
+<section id="longrun"><h2>補充實驗：長時間合成比較</h2><div class="cols"><div>
+<h3>實驗目的</h3><p>探討在相同合成時間預算下，將時間分配給多次合成與拼接，是否比單次長時間合成更有效。</p></div><div>
+<h3>實驗設定</h3><ul><li><b>Long-run：</b>單次執行 &amp;deepsyn，時間預算為 8W 秒。</li><li><b>主要實驗的四種方法：</b>執行 8 次 &amp;deepsyn，每次時間預算為 W 秒。</li><li>拼接與 CEC 驗證的額外時間另計。</li></ul></div></div>
+<div class="scroll" style="margin-top:20px"><table><thead><tr><th>方法</th><th>平均 AND 改善率（相對 Long-run）</th><th>勝／平／負</th></tr></thead><tbody><tr><td>Long-run</td><td>0.00%</td><td>—</td></tr><tr><td>Best-of-8</td><td>−5.43%</td><td>29／16／68</td></tr><tr><td>best8_rc</td><td>−4.39%</td><td>44／12／57</td></tr><tr><td>best_cont</td><td>−2.35%</td><td>38／17／58</td></tr><tr class="me"><td>rc_cont（Ours）</td><td>−1.36%</td><td>50／15／48</td></tr></tbody></table></div>
+<h3>結果分析</h3><ul><li>單次長時間合成的整體平均表現最佳。</li><li>拼接與延續合成能有效縮小多次短時間合成與長時間合成之間的差距。</li></ul>
+<p class="note">表格自行製作，資料：results/long_run.csv、results/main.csv。</p></section>
+
+<section id="conclusion"><h2>結論與研究限制</h2><div class="cols"><div>
+<h3>主要研究成果</h3><ul><li>完整方法相較於 Best-of-8，平均 AND 節點數減少 <b>3.58%</b>，取得 91 勝、15 平、7 負。</li><li>消融分析證實拼接機制可帶來約 <b>0.9～1%</b> 的額外改善。</li><li>主要實驗的 452 個電路輸出皆通過 CEC 等價性驗證。</li></ul>
+<h3>圖論應用與貢獻</h3><p>利用有向無環圖的結構特性，結合節點等價性分析、子圖替換、節點共用、循環檢查與成本評估，實現跨電路的局部結構最佳化。</p>
+<h3>未來研究方向</h3><p>改善候選結構選擇策略與合成時間分配，提升相同運算預算下的電路最佳化效益。</p></div><div>
+<h3>不同電路的效果差異</h3><p>拼接效果可能受到以下因素影響：</p><ul><li>不同合成結果的結構多樣性不足。</li><li>候選等價節點缺乏可降低成本的替代結構。</li><li>拼接改變延續合成的起始結構，影響後續最佳化路線。</li></ul>
+<h3>研究限制</h3><ul><li>完整方法尚未優於相同合成時間預算下的單次長時間合成。</li><li>拼接與等價性驗證需要額外運算成本。</li><li>本研究以 AND 節點數為主要最佳化目標，尚未深入評估實際晶片面積、延遲與功耗。</li></ul></div></div></section>
+
+<section id="about"><h2>專題資訊</h2><div class="cols"><div>
+<h3>程式碼</h3><p><a href="https://github.com/mamo82721/logic-synthesis">github.com/mamo82721/logic-synthesis</a></p>
+<h3>執行方式</h3><pre><span class="c"># 編譯 ABC</span>
+git clone https://github.com/berkeley-abc/abc
+cd abc &amp;&amp; git checkout 521895a
+make ABC_USE_NO_READLINE=1 abc
+export ABC=$PWD/abc
+
+<span class="c"># 執行完整方法</span>
+cd ..
+git clone https://github.com/mamo82721/logic-synthesis
+cd logic-synthesis
+pip install -r requirements.txt
+python main.py circuits/mcnc_misex3.aig --seconds 8
+
+<span class="c"># 主要實驗、補充實驗、統計</span>
+python experiments/compare.py new.csv
+python experiments/long_run.py long.csv
+python experiments/summary.py</pre></div><div>
+<h3>AI 使用</h3><ul><li>使用工具：Claude、ChatGPT。</li><li>演算法設計與程式實作。</li><li>實驗設計、執行、除錯。</li><li>製作實驗數據圖表、示意圖與範例。</li><li>專案展示網頁製作。</li></ul>
+<h3>人工查核方式</h3><ul><li>思考研究方向、評估研究方法的可行性，根據實驗結果檢討並推翻不成立的研究假設，調整後續研究策略。</li><li>核對實驗數據與圖表、確認研究結論，並自行整理及製作簡報。</li></ul>
+<h3>資料來源與參考文獻</h3><ol><li>測試電路 ISCAS'85、ISCAS'89、MCNC 取自 <a href="https://github.com/ispras/hdl-benchmarks">ispras/hdl-benchmarks</a></li><li>Berkeley ABC. <a href="https://github.com/berkeley-abc/abc">github.com/berkeley-abc/abc</a></li><li>A. B. Chowdhury et al. OpenABC-D. <a href="https://arxiv.org/abs/2110.11292">arXiv:2110.11292</a></li><li>H. Wang, C. Meng, G. De Micheli. Global Crossover: An Evolution Strategy for Logic Synthesis, 2024. <a href="https://si2.epfl.ch/demichel/publications/archive/2024/Wang.pdf">PDF</a>（同樣組合多個等價電路的相關研究）</li><li>A. Mishchenko, S. Chatterjee, R. Brayton. DAG-Aware AIG Rewriting. DAC 2006.</li></ol></div></div></section>
+</main>
+<script>
+document.documentElement.classList.add('js');
+const $=i=>document.getElementById(i),all=(q,r=document)=>[...r.querySelectorAll(q)];
+// 選單
+const pages=all('main>section').map(s=>s.id),nav=all('nav a');
+nav.forEach((a,i)=>{if(i<nav.length-1)$(pages[i]).insertAdjacentHTML('beforeend',i?`<p class="next"><a href="#${pages[i+1]}">下一頁：${nav[i+1].textContent}</a></p>`:'')});
+function show(){const id=pages.includes(location.hash.slice(1))?location.hash.slice(1):'home';all('main>section').forEach(s=>s.classList.toggle('on',s.id==id));
+nav.forEach(a=>{const on=a.hash=='#'+id;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(on){const n=document.querySelector('nav');n.scrollLeft=a.offsetLeft-n.clientWidth/2+a.offsetWidth/2}});scrollTo(0,0)}
+addEventListener('hashchange',show);
+// 一組互斥按鈕
+function group(id,f,first){const b=all('button',$(id)),go=k=>{b.forEach(x=>x.setAttribute('aria-pressed',x.dataset.k==k));f(k)};b.forEach(x=>x.onclick=()=>go(x.dataset.k));go(first)}
+// 拼接例子：! 代表反相
+const A2=[['p1','!b','!c'],['p2','a','!p1']],A3=[['q1','a','b'],['q2','a','c'],['q3','!q1','!q2']],D3=[['r1','d','e'],['r2','d','f'],['r3','!r1','!r2']],D2=[['s1','!e','!f'],['s2','d','!s1']];
+const T={A:{g:[...A2,...D3],o:['p2','!r3'],c:['A','A'],say:'<b>5 個 AND。</b>上半部較精簡（2 個），下半部用了 3 個。'},B:{g:[...A3,...D2],o:['!q3','s2'],c:['B','B'],say:'<b>5 個 AND。</b>功能和電路 A 相同，但換成下半部較精簡。'},R:{g:[...A2,...D2],o:['p2','s2'],c:['A','B'],say:'<b>4 個 AND。</b>上半部取自電路 A，下半部取自電路 B，比兩個都小。'}};
+const IN='abcdef',val=(x,v)=>x[0]=='!'?1-v[x.slice(1)]:v[x],run=(t,n)=>{const v={};[...IN].forEach((c,i)=>v[c]=n>>i&1);t.g.forEach(([i,a,b])=>v[i]=val(a,v)&val(b,v));return t.o.map(x=>val(x,v)).join('')};
+let same=0;for(let n=0;n<64;n++)same+=run(T.A,n)==run(T.B,n)&&run(T.A,n)==run(T.R,n);
+const P={a:[28,32],b:[28,84],c:[28,136],d:[28,206],e:[28,258],f:[28,310],p1:[190,110],p2:[340,64],q1:[190,46],q2:[190,120],q3:[340,82],r1:[190,220],r2:[190,294],r3:[340,257],s1:[190,284],s2:[340,235]},COL={A:'#d6336c',B:'#7b3f98'};
+const ln=(a,b,c,d,inv)=>`<path d="M${a} ${b}L${c} ${d}" stroke="#45152d" stroke-width="2.2"${inv?' stroke-dasharray="6 5"':''}/>`;
+group('toyb',k=>{const t=T[k],half=i=>'pq'.includes(i[0])?0:1;let s='';
+t.g.forEach(([i,...x])=>x.forEach(e=>{const inv=e[0]=='!',n=inv?e.slice(1):e;s+=ln(P[n][0]+(IN.includes(n)?14:26),P[n][1],P[i][0]-26,P[i][1],inv)}));
+t.o.forEach((e,i)=>{const inv=e[0]=='!',n=inv?e.slice(1):e;s+=ln(P[n][0]+26,P[n][1],470,P[n][1],inv)+`<text x="480" y="${P[n][1]+7}" font-size="22" font-weight="700">y${'₁₂'[i]}</text><text x="418" y="${P[n][1]-12}" text-anchor="middle" font-size="16" font-weight="700" style="fill:${COL[t.c[i]]}">${k=='R'?'取自 '+t.c[i]:''}</text>`});
+[...IN].forEach(c=>s+=`<text x="${P[c][0]}" y="${P[c][1]+7}" text-anchor="middle" font-size="21" font-weight="700">${c}</text>`);
+t.g.forEach(([i])=>s+=`<circle cx="${P[i][0]}" cy="${P[i][1]}" r="26" fill="${COL[t.c[half(i)]]}"/><text x="${P[i][0]}" y="${P[i][1]+5}" text-anchor="middle" font-size="13.5" font-weight="700" style="fill:#fff">AND</text>`);
+$('toy').innerHTML=s;$('say').innerHTML=t.say+(k=='R'&&same==64?' 三個電路在全部 64 種輸入下輸出都相同。':'')},'A');
+// 演算法
+group('algb',k=>all('.alg').forEach(d=>d.hidden=d.id!=k),'a1');
+// 模擬分組
+const pat=['000','011','101','110','111'],on=new Set(['000','011','101']),N=[['(A∧B)∧C',p=>p=='111'],['A∧(B∧C)',p=>p=='111'],['A∧B',p=>p[0]=='1'&&p[1]=='1']];
+$('simb').innerHTML=pat.map(p=>`<button data-p="${p}">(${[...p].join(',')})</button>`).join('');
+function sim(){const use=pat.filter(p=>on.has(p));all('#simb button').forEach(b=>b.setAttribute('aria-pressed',on.has(b.dataset.p)));
+const sg=N.map(n=>use.map(p=>+n[1](p)).join('')),keys=[...new Set(sg)];$('simt').innerHTML=N.map((n,i)=>{const g=keys.indexOf(sg[i]);return`<tr><td>${n[0]}</td><td>${sg[i]||'—'}</td><td class="g${g+1}">第 ${g+1} 組</td></tr>`}).join('');
+$('sims').innerHTML=keys.length>1?'分對了：前兩個節點等價，A∧B 被分到另一組。':'三個節點的特徵都相同，A∧B 被誤判成等價。加入 (1,1,0) 看看。'}
+all('#simb button').forEach(b=>b.onclick=()=>{const p=b.dataset.p;on.has(p)?on.delete(p):on.add(p);sim()});sim();
+// 節點共用
+group('shareb',k=>{const s=k=='1';$('sharel').textContent=s?'新結構 5 個，其中 3 個已存在，只需新增 2 個':'新結構 5 個，全部當成新增';$('shared').innerHTML=(s?'<i class="has"></i>'.repeat(3):'')+'<i class="new"></i>'.repeat(s?2:5);$('sharer').textContent=s?'改善量 = 6 − 2 = 4':'改善量 = 6 − 5 = 1'},'1');
+// 循環
+group('cycb',k=>{const bad=k=='1',c=(x,y,t,f)=>`<circle cx="${x}" cy="${y}" r="30" fill="${f}"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="19" font-weight="700" style="fill:#fff">${t}</text>`;
+const ar=(d,col)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" marker-end="url(#m${col[1]})"/>`,mk=(i,c)=>`<marker id="m${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
+$('cyc').innerHTML=`<defs>${mk('4','#45152d')}${mk('d','#d6336c')}</defs>`+ar('M64 105H118','#45152d')+ar(bad?'M176 88C205 45 235 45 264 88':'M180 105H258','#45152d')+ar('M322 105H378','#45152d')+(bad?ar('M264 122C235 165 205 165 176 122','#d6336c'):'')+c(150,105,'P','#7b3f98')+c(290,105,'Q','#d6336c')+`<text x="40" y="112" text-anchor="middle" font-size="19" font-weight="700">輸入</text><text x="405" y="112" text-anchor="middle" font-size="19" font-weight="700">輸出</text>`;
+$('cycs').textContent=bad?'P 需要 Q，Q 又需要 P，兩個都算不出來。取消替換。':'Q 使用 P 的結果，沒有走回自己。可以替換。'},'0');
+// CEC
+const row=(p,x,z,h)=>`<tr${h?' class="me"':''}><td>(${p})</td><td>${x}</td><td>${z}</td></tr>`,base=row('0,0,0',0,0)+row('0,1,1',0,0)+row('1,0,1',0,0);let done=false;
+function cec(){$('cect').innerHTML=base+(done?row('1,1,0',1,0,1):'');$('cecb').textContent=done?'重新開始':'執行 CEC';$('cecs').innerHTML=done?'找到反例 (1,1,0)：X 輸出 1，Z 輸出 0，兩者不等價。加入模擬資料後，X 和 Z 會分到不同組。':'三組測試輸入的輸出都相同，目前 X 和 Z 被當成候選等價。'}
+$('cecb').onclick=()=>{done=!done;cec()};cec();
+show();
+</script>
+</body>
+</html>
